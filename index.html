@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Máy Tạo Mã QR — Miễn Phí</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+  :root{
+    --paper:#F7F4EC;
+    --paper-2:#EFEADC;
+    --ink:#17181A;
+    --ink-soft:#5B5A54;
+    --stamp:#C1442D;
+    --stamp-dark:#9A3420;
+    --grid:#CFC9B8;
+    --ok:#3F6851;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle, var(--grid) 1px, transparent 1px) 0 0/22px 22px,
+      var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 20px 80px;
+  }
+  header{
+    text-align:center;
+    max-width:640px;
+    margin-bottom:40px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--stamp);
+    margin-bottom:10px;
+    font-weight:600;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:clamp(32px,5vw,52px);
+    margin:0 0 12px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.6;
+    margin:0;
+  }
+  .board{
+    width:100%;
+    max-width:920px;
+    background:#fff;
+    border:1px solid var(--grid);
+    border-radius:4px;
+    box-shadow:0 1px 0 var(--grid);
+    display:grid;
+    grid-template-columns:1fr 340px;
+  }
+  @media (max-width:760px){
+    .board{grid-template-columns:1fr;}
+  }
+  .panel{
+    padding:36px;
+  }
+  .panel + .panel{
+    border-left:1px dashed var(--grid);
+  }
+  @media (max-width:760px){
+    .panel + .panel{ border-left:none; border-top:1px dashed var(--grid);}
+  }
+  label{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+    font-weight:600;
+  }
+  textarea, select, input[type=text]{
+    width:100%;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    padding:12px 14px;
+    border:1px solid var(--grid);
+    border-radius:3px;
+    background:var(--paper);
+    color:var(--ink);
+    resize:vertical;
+  }
+  textarea{ min-height:104px; margin-bottom:22px;}
+  textarea:focus, select:focus, input:focus{
+    outline:2px solid var(--stamp);
+    outline-offset:1px;
+  }
+  .row{
+    display:flex;
+    gap:16px;
+    margin-bottom:22px;
+  }
+  .row > div{ flex:1; }
+  .color-field{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    border:1px solid var(--grid);
+    border-radius:3px;
+    padding:6px 10px;
+    background:var(--paper);
+  }
+  .color-field input[type=color]{
+    width:30px; height:30px; border:none; padding:0; background:none; cursor:pointer;
+  }
+  .color-field span{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .slider-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  input[type=range]{ flex:1; accent-color:var(--stamp); }
+  .slider-val{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    min-width:52px;
+    text-align:right;
+    color:var(--ink);
+  }
+  .hint{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:-14px;
+    margin-bottom:22px;
+  }
+  /* ticket / stamp preview */
+  .stub-panel{
+    background:var(--paper-2);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    position:relative;
+  }
+  .ticket{
+    position:relative;
+    background:#fff;
+    border:1.5px dashed var(--ink);
+    border-radius:6px;
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+  .ticket::before, .ticket::after{
+    content:'';
+    position:absolute;
+    width:18px; height:18px;
+    background:var(--paper-2);
+    border:1.5px dashed var(--ink);
+    border-radius:50%;
+    top:50%;
+    transform:translateY(-50%);
+  }
+  .ticket::before{ left:-10px; }
+  .ticket::after{ right:-10px; }
+  #qr-canvas-wrap canvas{
+    display:block;
+    border-radius:2px;
+  }
+  .receipt-line{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    display:flex;
+    justify-content:space-between;
+    width:100%;
+    border-top:1px dashed var(--grid);
+    padding-top:8px;
+  }
+  .download-btn{
+    margin-top:26px;
+    width:100%;
+    max-width:220px;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:.02em;
+    background:var(--stamp);
+    color:#fff;
+    border:none;
+    padding:13px 18px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .download-btn:hover{ background:var(--stamp-dark); }
+  .download-btn:active{ transform:scale(.98); }
+  .download-btn:focus-visible{ outline:3px solid var(--ink); outline-offset:2px; }
+  .status{
+    margin-top:12px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ok);
+    height:16px;
+  }
+  footer{
+    margin-top:44px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    max-width:520px;
+  }
+  footer a{ color:var(--stamp); text-decoration:none; }
+  footer a:hover{ text-decoration:underline; }
+
+  @media (prefers-reduced-motion: no-preference){
+    .ticket{ animation: rise .5s ease both; }
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Miễn phí · Chạy hoàn toàn trên trình duyệt</div>
+  <h1>Máy Tạo Mã QR</h1>
+  <p>Nhập nội dung — liên kết, văn bản, số điện thoại, Wi‑Fi — và nhận ngay mã QR có thể tải về. Không máy chủ, không lưu dữ liệu, không giới hạn số lần dùng.</p>
+</header>
+
+<div class="board">
+  <div class="panel">
+    <label for="content">Nội dung cần mã hoá</label>
+    <textarea id="content" placeholder="Dán liên kết hoặc gõ văn bản, ví dụ: https://example.com">https://example.com</textarea>
+
+    <div class="row">
+      <div>
+        <label for="ecl">Mức sửa lỗi</label>
+        <select id="ecl">
+          <option value="L">Thấp (L) — tối đa dữ liệu</option>
+          <option value="M" selected>Trung bình (M)</option>
+          <option value="Q">Cao (Q)</option>
+          <option value="H">Rất cao (H) — chịu được che khuất</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Kích thước xuất ảnh</label>
+    <div class="slider-row">
+      <input type="range" id="size" min="200" max="1000" step="20" value="480">
+      <span class="slider-val" id="size-val">480px</span>
+    </div>
+    <p class="hint">Kích thước ảnh PNG tải về, tính bằng điểm ảnh.</p>
+
+    <div class="row">
+      <div class="color-field">
+        <input type="color" id="fg" value="#17181A">
+        <span>Màu mã</span>
+      </div>
+      <div class="color-field">
+        <input type="color" id="bg" value="#FFFFFF">
+        <span>Màu nền</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel stub-panel">
+    <div class="ticket">
+      <div id="qr-canvas-wrap"></div>
+      <div class="receipt-line">
+        <span id="ecl-label">MỨC M</span>
+        <span id="size-label">480×480</span>
+      </div>
+    </div>
+    <button class="download-btn" id="download">Tải ảnh PNG</button>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<footer>
+  Chạy 100% phía trình duyệt bằng thư viện mã nguồn mở <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a>. An toàn để tải lên GitHub Pages và dùng miễn phí không giới hạn.
+</footer>
+
+<script>
+(function(){
+  const contentEl = document.getElementById('content');
+  const eclEl = document.getElementById('ecl');
+  const sizeEl = document.getElementById('size');
+  const sizeVal = document.getElementById('size-val');
+  const fgEl = document.getElementById('fg');
+  const bgEl = document.getElementById('bg');
+  const wrap = document.getElementById('qr-canvas-wrap');
+  const downloadBtn = document.getElementById('download');
+  const statusEl = document.getElementById('status');
+  const eclLabel = document.getElementById('ecl-label');
+  const sizeLabel = document.getElementById('size-label');
+
+  let currentCanvas = null;
+  let debounceTimer = null;
+
+  function render(){
+    const text = contentEl.value.trim() || ' ';
+    const ecl = eclEl.value;
+    const exportSize = parseInt(sizeEl.value, 10);
+    const fg = fgEl.value;
+    const bg = bgEl.value;
+
+    let qr;
+    try{
+      qr = qrcode(0, ecl); // typeNumber 0 = auto-detect
+      qr.addData(text);
+      qr.make();
+    }catch(e){
+      // Fallback: content too long for current ECL, try lower level
+      try{
+        qr = qrcode(0, 'L');
+        qr.addData(text);
+        qr.make();
+      }catch(e2){
+        statusEl.textContent = 'Nội dung quá dài để mã hoá.';
+        statusEl.style.color = '#C1442D';
+        return;
+      }
+    }
+
+    const moduleCount = qr.getModuleCount();
+    const quietZone = 4; // modules of white margin, per QR spec
+    const totalModules = moduleCount + quietZone * 2;
+    const moduleSize = Math.max(1, Math.floor(exportSize / totalModules));
+    const canvasSize = moduleSize * totalModules;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasSize;
+    canvas.height = canvasSize;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+    ctx.fillStyle = fg;
+    for(let row = 0; row < moduleCount; row++){
+      for(let col = 0; col < moduleCount; col++){
+        if(qr.isDark(row, col)){
+          const x = (col + quietZone) * moduleSize;
+          const y = (row + quietZone) * moduleSize;
+          ctx.fillRect(x, y, moduleSize, moduleSize);
+        }
+      }
+    }
+
+    // preview scaled down for display
+    const previewMax = 260;
+    const scale = Math.min(1, previewMax / canvasSize);
+    canvas.style.width = (canvasSize * scale) + 'px';
+    canvas.style.height = (canvasSize * scale) + 'px';
+
+    wrap.innerHTML = '';
+    wrap.appendChild(canvas);
+    currentCanvas = canvas;
+
+    eclLabel.textContent = 'MỨC ' + ecl;
+    sizeLabel.textContent = canvasSize + '×' + canvasSize;
+    statusEl.textContent = '';
+  }
+
+  function scheduleRender(){
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(render, 120);
+  }
+
+  contentEl.addEventListener('input', scheduleRender);
+  eclEl.addEventListener('change', scheduleRender);
+  fgEl.addEventListener('input', scheduleRender);
+  bgEl.addEventListener('input', scheduleRender);
+  sizeEl.addEventListener('input', function(){
+    sizeVal.textContent = sizeEl.value + 'px';
+    scheduleRender();
+  });
+
+  downloadBtn.addEventListener('click', function(){
+    if(!currentCanvas) return;
+    const link = document.createElement('a');
+    link.download = 'qr-code.png';
+    link.href = currentCanvas.toDataURL('image/png');
+    link.click();
+    statusEl.textContent = 'Đã tải xuống qr-code.png';
+    statusEl.style.color = '#3F6851';
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
